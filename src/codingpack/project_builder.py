@@ -1,12 +1,29 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 from .colors import Colors
 
+
 class ProjectBuilder:
     def __init__(self, project_path: str):
         self.project_path = Path(project_path)
+
+    def _child_env(self) -> dict:
+        env = os.environ.copy()
+        env.setdefault("NG_CLI_ANALYTICS", "false")
+        env.setdefault("CI", "true")
+        return env
+
+    def _run(self, cmd: list, cwd: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            cmd,
+            cwd=cwd,
+            check=False,
+            env=self._child_env(),
+            stdin=subprocess.DEVNULL,
+        )
 
     def build(self, language: str, framework: str = None) -> bool:
         try:
@@ -48,72 +65,85 @@ class ProjectBuilder:
 
     def _build_python(self, framework):
         if framework in ["django", "flask", "fastapi", "aiohttp", "pyramid", "tornado"]:
-            subprocess.run(["pip", "install", "-r", "requirements.txt"], cwd=self.project_path, check=False)
+            r = self._run(["pip", "install", "-r", "requirements.txt"], self.project_path)
+            return r.returncode == 0
         return True
 
     def _build_javascript(self, framework):
-        subprocess.run(["npm", "install"], cwd=self.project_path, check=False)
+        r1 = self._run(["npm", "install"], self.project_path)
+        if r1.returncode != 0:
+            return False
         if framework in ["react", "vue", "angular", "svelte"]:
-            subprocess.run(["npm", "run", "build"], cwd=self.project_path, check=False)
+            r2 = self._run(["npm", "run", "build"], self.project_path)
+            return r2.returncode == 0
         return True
 
     def _build_typescript(self, framework):
-        subprocess.run(["npm", "install"], cwd=self.project_path, check=False)
-        subprocess.run(["npm", "run", "build"], cwd=self.project_path, check=False)
-        return True
+        r1 = self._run(["npm", "install"], self.project_path)
+        if r1.returncode != 0:
+            return False
+        r2 = self._run(["npm", "run", "build"], self.project_path)
+        return r2.returncode == 0
 
     def _build_go(self, framework):
-        subprocess.run(["go", "mod", "tidy"], cwd=self.project_path, check=False)
-        subprocess.run(["go", "build", "-o", "app"], cwd=self.project_path, check=False)
-        return True
+        r1 = self._run(["go", "mod", "tidy"], self.project_path)
+        if r1.returncode != 0:
+            return False
+        r2 = self._run(["go", "build", "-o", "app"], self.project_path)
+        return r2.returncode == 0
 
     def _build_rust(self, framework):
-        subprocess.run(["cargo", "build", "--release"], cwd=self.project_path, check=False)
-        return True
+        r = self._run(["cargo", "build", "--release"], self.project_path)
+        return r.returncode == 0
 
     def _build_java(self, framework):
-        subprocess.run(["./mvnw", "clean", "package"] if (self.project_path / "mvnw").exists()
-                      else ["mvn", "clean", "package"], cwd=self.project_path, check=False)
-        return True
+        cmd = ["./mvnw", "clean", "package"] if (self.project_path / "mvnw").exists() else ["mvn", "clean", "package"]
+        r = self._run(cmd, self.project_path)
+        return r.returncode == 0
 
     def _build_kotlin(self, framework):
-        subprocess.run(["./mvnw", "clean", "package"] if (self.project_path / "mvnw").exists()
-                      else ["mvn", "clean", "package"], cwd=self.project_path, check=False)
-        return True
+        cmd = ["./mvnw", "clean", "package"] if (self.project_path / "mvnw").exists() else ["mvn", "clean", "package"]
+        r = self._run(cmd, self.project_path)
+        return r.returncode == 0
 
     def _build_csharp(self, framework):
-        subprocess.run(["dotnet", "build", "-c", "Release"], cwd=self.project_path, check=False)
-        return True
+        r = self._run(["dotnet", "build", "-c", "Release"], self.project_path)
+        return r.returncode == 0
 
     def _build_cpp(self):
-        if (self.project_path / "CMakeLists.txt").exists():
-            subprocess.run(["cmake", "-B", "build"], cwd=self.project_path, check=False)
-            subprocess.run(["cmake", "--build", "build"], cwd=self.project_path, check=False)
-        return True
+        if not (self.project_path / "CMakeLists.txt").exists():
+            return True
+        r1 = self._run(["cmake", "-B", "build"], self.project_path)
+        if r1.returncode != 0:
+            return False
+        r2 = self._run(["cmake", "--build", "build"], self.project_path)
+        return r2.returncode == 0
 
     def _build_php(self, framework):
-        if (self.project_path / "composer.json").exists():
-            subprocess.run(["composer", "install"], cwd=self.project_path, check=False)
-        return True
+        if not (self.project_path / "composer.json").exists():
+            return True
+        r = self._run(["composer", "install"], self.project_path)
+        return r.returncode == 0
 
     def _build_ruby(self, framework):
-        if (self.project_path / "Gemfile").exists():
-            subprocess.run(["bundle", "install"], cwd=self.project_path, check=False)
-        return True
+        if not (self.project_path / "Gemfile").exists():
+            return True
+        r = self._run(["bundle", "install"], self.project_path)
+        return r.returncode == 0
 
     def _build_swift(self):
-        subprocess.run(["swift", "build", "-c", "release"], cwd=self.project_path, check=False)
-        return True
+        r = self._run(["swift", "build", "-c", "release"], self.project_path)
+        return r.returncode == 0
 
     def _build_zig(self):
-        subprocess.run(["zig", "build"], cwd=self.project_path, check=False)
-        return True
+        r = self._run(["zig", "build"], self.project_path)
+        return r.returncode == 0
 
     def _build_dart(self):
-        subprocess.run(["flutter", "pub", "get"], cwd=self.project_path, check=False)
-        return True
+        r = self._run(["flutter", "pub", "get"], self.project_path)
+        return r.returncode == 0
 
     def _build_scala(self):
-        subprocess.run(["./sbt", "compile"] if (self.project_path / "sbt").exists()
-                      else ["sbt", "compile"], cwd=self.project_path, check=False)
-        return True
+        cmd = ["./sbt", "compile"] if (self.project_path / "sbt").exists() else ["sbt", "compile"]
+        r = self._run(cmd, self.project_path)
+        return r.returncode == 0

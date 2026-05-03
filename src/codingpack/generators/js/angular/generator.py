@@ -66,7 +66,7 @@ class JavaScriptAngularMixin:
                                 "main": "src/main.ts",
                                 "polyfills": ["zone.js"],
                                 "tsConfig": "tsconfig.app.json",
-                                "assets": ["src/favicon.ico", "src/assets"],
+                                "assets": ["src/assets"],
                                 "styles": ["src/styles.css"],
                                 "scripts": []
                             }
@@ -108,6 +108,12 @@ class JavaScriptAngularMixin:
                 "strictTemplates": True
             }
         }, indent=2))
+        self._write_file("tsconfig.app.json", json.dumps({
+            "extends": "./tsconfig.json",
+            "compilerOptions": {"outDir": "./out-tsc/app", "types": []},
+            "include": ["src/**/*.ts"],
+        }, indent=2))
+        self._write_file("src/assets/.gitkeep", "")
         self._write_file("src/index.html", '''
     <!doctype html>
     <html lang="en">

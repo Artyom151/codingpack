@@ -1,0 +1,10 @@
+
+    .container { text-align: center; margin-top: 50px; }
+    h1 { color: #dd0031; }
+    .input-group { margin: 20px 0; }
+    input { padding: 10px; font-size: 16px; margin-right: 10px; border: 1px solid #ddd; border-radius: 4px; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #dd0031; color: white; border: none; border-radius: 4px; }
+    ul { list-style: none; padding: 0; max-width: 300px; margin: 0 auto; }
+    li { padding: 10px; margin: 5px 0; background-color: #f5f5f5; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+    li button { padding: 5px 10px; font-size: 12px; background-color: #999; }
+    

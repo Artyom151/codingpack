@@ -16,17 +16,21 @@ from typing import Any, Dict, List, Optional, Tuple
 
 class ScalaPlayMixin:
     def generate_scala_play(self):
+        self._write_file("project/build.properties", "sbt.version=1.9.9\n")
+        self._write_file("project/plugins.sbt", """
+addSbtPlugin("com.typesafe.play" % "sbt-plugin" % "2.9.5")
+""")
         self._write_file("build.sbt", f'''
     name := "{self.project_name}"
     version := "1.0"
     scalaVersion := "2.13.12"
 
     lazy val root = (project in file("."))
-    .enablePlugins(PlayScala)
+      .enablePlugins(PlayScala)
 
     libraryDependencies ++= Seq(
-    guice,
-    "com.fasterxml.jackson.module" %% "jackson-module-scala" % "2.15.3"
+      guice,
+      "com.fasterxml.jackson.module" %% "jackson-module-scala" % "2.15.3"
     )
     ''')
         self._write_file("conf/routes", f'''
@@ -101,6 +105,7 @@ class ScalaPlayMixin:
         items --= items.filter(_.id == id)
         Ok(Json.obj("message" -> "Item deleted"))
     }}
+
     }}
     ''')
         self._write_file("conf/application.conf", '''

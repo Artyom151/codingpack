@@ -1,0 +1,16 @@
+
+    <div class="container">
+    <h1>Angular App</h1>
+    <p>{{ message }}</p>
+    <div class="input-group">
+        <input [(ngModel)]="newItem" (keyup.enter)="addItem()" placeholder="Add new item" />
+        <button (click)="addItem()">Add</button>
+    </div>
+    <ul>
+        <li *ngFor="let item of items">
+            {{ item.name }}
+            <button (click)="removeItem(item.id)">Delete</button>
+        </li>
+    </ul>
+    </div>
+    

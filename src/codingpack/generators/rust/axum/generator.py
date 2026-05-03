@@ -32,11 +32,12 @@ class RustAxumMixin:
     ''')
         self._write_file("src/main.rs", f'''
     use axum::{{
+    extract::State,
     Json, Router, response::Json as JsonResponse,
-    routing::{get, post, put, delete},
+    routing::get,
     http::StatusCode,
     }};
-    use serde::{Deserialize, Serialize};
+    use serde::{{Deserialize, Serialize}};
     use chrono::Utc;
     use std::sync::Arc;
     use tokio::sync::Mutex;
@@ -70,18 +71,18 @@ class RustAxumMixin:
     }}))
     }}
 
-    async fn get_items(state: Arc<Mutex<AppState>>) -> JsonResponse<Vec<Item>> {{
-    let state = state.lock().await;
-    Json(state.items.clone())
+    async fn get_items(State(state): State<Arc<Mutex<AppState>>>) -> JsonResponse<Vec<Item>> {{
+    let st = state.lock().await;
+    Json(st.items.clone())
     }}
 
     async fn create_item(
-    state: Arc<Mutex<AppState>>,
+    State(state): State<Arc<Mutex<AppState>>>,
     Json(payload): Json<serde_json::Value>,
     ) -> (StatusCode, JsonResponse<Item>) {{
-    let mut state = state.lock().await;
-    let id = state.next_id;
-    state.next_id += 1;
+    let mut st = state.lock().await;
+    let id = st.next_id;
+    st.next_id += 1;
 
     let item = Item {{
         id,
@@ -90,16 +91,16 @@ class RustAxumMixin:
         created_at: Utc::now().to_rfc3339(),
     }};
 
-    state.items.push(item.clone());
+    st.items.push(item.clone());
     (StatusCode::CREATED, Json(item))
     }}
 
     async fn get_item(
-    state: Arc<Mutex<AppState>>,
+    State(state): State<Arc<Mutex<AppState>>>,
     axum::extract::Path(id): axum::extract::Path<u32>,
     ) -> Result<JsonResponse<Item>, StatusCode> {{
-    let state = state.lock().await;
-    if let Some(item) = state.items.iter().find(|i| i.id == id) {{
+    let st = state.lock().await;
+    if let Some(item) = st.items.iter().find(|i| i.id == id) {{
         Ok(Json(item.clone()))
     }} else {{
         Err(StatusCode::NOT_FOUND)
@@ -107,12 +108,12 @@ class RustAxumMixin:
     }}
 
     async fn update_item(
-    state: Arc<Mutex<AppState>>,
+    State(state): State<Arc<Mutex<AppState>>>,
     axum::extract::Path(id): axum::extract::Path<u32>,
     Json(payload): Json<serde_json::Value>,
     ) -> Result<JsonResponse<Item>, StatusCode> {{
-    let mut state = state.lock().await;
-    if let Some(item) = state.items.iter_mut().find(|i| i.id == id) {{
+    let mut st = state.lock().await;
+    if let Some(item) = st.items.iter_mut().find(|i| i.id == id) {{
         if let Some(name) = payload.get("name").and_then(|v| v.as_str()) {{
             item.name = name.to_string();
         }}
@@ -126,13 +127,13 @@ class RustAxumMixin:
     }}
 
     async fn delete_item(
-    state: Arc<Mutex<AppState>>,
+    State(state): State<Arc<Mutex<AppState>>>,
     axum::extract::Path(id): axum::extract::Path<u32>,
     ) -> Result<JsonResponse<serde_json::Value>, StatusCode> {{
-    let mut state = state.lock().await;
-    let initial_len = state.items.len();
-    state.items.retain(|i| i.id != id);
-    if state.items.len() < initial_len {{
+    let mut st = state.lock().await;
+    let initial_len = st.items.len();
+    st.items.retain(|i| i.id != id);
+    if st.items.len() < initial_len {{
         Ok(Json(serde_json::json!({{
             "message": "Item deleted"
         }})))

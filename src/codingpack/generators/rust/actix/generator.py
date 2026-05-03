@@ -27,14 +27,16 @@ class RustActixMixin:
     serde = {{ version = "1", features = ["derive"] }}
     serde_json = "1"
     chrono = "0.4"
+    env_logger = "0.11"
     ''')
         self._write_file("src/main.rs", f'''
     use actix_web::{{
     web, App, HttpResponse, HttpServer, Responder,
     middleware::Logger,
     }};
-    use serde::{Serialize, Deserialize};
+    use serde::{{Deserialize, Serialize}};
     use chrono::Utc;
+    use std::env;
     use std::sync::Mutex;
 
     #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from textwrap import dedent
 
 
 class ProjectGeneratorBase:
@@ -18,3 +19,6 @@ class ProjectGeneratorBase:
         full_path = self.project_path / filepath
         if sys.platform != "win32":
             full_path.chmod(full_path.stat().st_mode | 0o755)
+
+    def _tp(self, s: str) -> str:
+        return dedent(s).strip("\n") + "\n"
